@@ -214,7 +214,11 @@ export interface ProjectSnapshot {
   unread: Record<string, number>
 }
 
+export type Language = 'en' | 'ru'
+
 export interface AppSettings {
+  /** Interface language. The models always get English instructions and answer in the user's language. */
+  language: Language
   shell: 'auto' | 'powershell' | 'bash' | 'cmd'
   /** Auto-compact when context usage exceeds this share of the window. */
   autoCompactPercent: number

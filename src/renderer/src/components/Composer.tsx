@@ -1,22 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { Chat } from '@shared/types'
+import { tr } from '@shared/i18n'
 import { useStore } from '../store'
 import { api } from '../util'
 import { Avatar, Icon } from './common'
 
 const COMMANDS: Array<{ cmd: string; args: string; desc: string }> = [
-  { cmd: '/compact', args: '[@модель|all] [инструкции]', desc: 'сжать контекст с сохранением важного' },
-  { cmd: '/clear', args: '@модель', desc: 'очистить контекст модели' },
-  { cmd: '/pause', args: '[@модель|all]', desc: 'пауза' },
-  { cmd: '/resume', args: '[@модель|all]', desc: 'снять с паузы' },
-  { cmd: '/stop', args: '[@модель|all]', desc: 'прервать текущий шаг' },
-  { cmd: '/dnd', args: '@модель on|off', desc: '«Не беспокоить»' },
-  { cmd: '/mode', args: '@модель read-only|auto|full', desc: 'права доступа' },
-  { cmd: '/invite', args: '@модель', desc: 'добавить в этот групповой чат' },
-  { cmd: '/newchat', args: 'название @модель…', desc: 'создать групповой чат' },
-  { cmd: '/tokens', args: '', desc: 'расход токенов' },
-  { cmd: '/status', args: '', desc: 'где сейчас каждая модель' },
-  { cmd: '/help', args: '', desc: 'все команды' }
+  { cmd: '/compact', get args() { return tr('[@model|all] [instructions]', '[@модель|all] [инструкции]') }, get desc() { return tr('compact the context, keeping what matters', 'сжать контекст с сохранением важного') } },
+  { cmd: '/clear', get args() { return tr('@model', '@модель') }, get desc() { return tr('clear a model\'s context', 'очистить контекст модели') } },
+  { cmd: '/pause', get args() { return tr('[@model|all]', '[@модель|all]') }, get desc() { return tr('pause', 'пауза') } },
+  { cmd: '/resume', get args() { return tr('[@model|all]', '[@модель|all]') }, get desc() { return tr('resume', 'снять с паузы') } },
+  { cmd: '/stop', get args() { return tr('[@model|all]', '[@модель|all]') }, get desc() { return tr('stop the current step', 'прервать текущий шаг') } },
+  { cmd: '/dnd', get args() { return tr('@model on|off', '@модель on|off') }, get desc() { return tr('Do not disturb', '«Не беспокоить»') } },
+  { cmd: '/mode', get args() { return tr('@model read-only|auto|full', '@модель read-only|auto|full') }, get desc() { return tr('permissions', 'права доступа') } },
+  { cmd: '/invite', get args() { return tr('@model', '@модель') }, get desc() { return tr('add to this group chat', 'добавить в этот групповой чат') } },
+  { cmd: '/newchat', get args() { return tr('name @model…', 'название @модель…') }, get desc() { return tr('create a group chat', 'создать групповой чат') } },
+  { cmd: '/tokens', args: '', get desc() { return tr('token usage', 'расход токенов') } },
+  { cmd: '/status', args: '', get desc() { return tr('where each model is now', 'где сейчас каждая модель') } },
+  { cmd: '/help', args: '', get desc() { return tr('all commands', 'все команды') } }
 ]
 
 interface Suggestion {
@@ -80,7 +81,7 @@ export function Composer({ chat }: { chat: Chat }) {
       const list: Suggestion[] = members
         .filter((m) => m.handle.toLowerCase().includes(q) || m.name.toLowerCase().includes(q))
         .map((m) => ({ key: m.agentId, label: '@' + m.handle, desc: m.name, insert: '@' + m.handle + ' ', from, memberId: m.agentId }))
-      if ('all'.startsWith(q) && before.trimStart().startsWith('/')) list.push({ key: 'all', label: 'all', desc: 'все модели', insert: 'all ', from })
+      if ('all'.startsWith(q) && before.trimStart().startsWith('/')) list.push({ key: 'all', label: 'all', get desc() { return tr('all models', 'все модели') }, insert: 'all ', from })
       return list
     }
     return []
@@ -123,10 +124,10 @@ export function Composer({ chat }: { chat: Chat }) {
 
   const placeholder =
     chat.kind === 'general'
-      ? 'Написать всей команде…'
+      ? tr('Message the whole team…', 'Написать всей команде…')
       : chat.kind === 'dm'
-        ? `Написать ${chat.name} лично…`
-        : `Написать в #${chat.name}…`
+        ? tr(`Message ${chat.name} privately…`, `Написать ${chat.name} лично…`)
+        : tr(`Message #${chat.name}…`, `Написать в #${chat.name}…`)
 
   return (
     <div className="composer-wrap">
@@ -204,11 +205,11 @@ export function Composer({ chat }: { chat: Chat }) {
         />
         <div className="bar">
           <span className="keys">
-            <span className="kbd">Enter</span> отправить · <span className="kbd">Shift+Enter</span> перенос · <span className="kbd">@</span> упомянуть ·{' '}
-            <span className="kbd">/</span> команды
+            <span className="kbd">Enter</span> {tr('send ·', 'отправить ·')} <span className="kbd">Shift+Enter</span> {tr('new line ·', 'перенос ·')} <span className="kbd">@</span> {tr('mention ·', 'упомянуть ·')}{' '}
+            <span className="kbd">/</span> {tr('commands', 'команды')}
           </span>
           <span className="grow" />
-          <button className="send-btn" disabled={!draft.trim() || sending} onClick={() => void send()} title="Отправить" aria-label="Отправить">
+          <button className="send-btn" disabled={!draft.trim() || sending} onClick={() => void send()} title={tr('Send', 'Отправить')} aria-label={tr('Send', 'Отправить')}>
             <Icon name={sending ? 'loading' : 'send'} className={sending ? 'spin' : ''} />
           </button>
         </div>

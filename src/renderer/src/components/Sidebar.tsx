@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { FileEntry } from '@shared/types'
+import { tr } from '@shared/i18n'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL, api, askConfirm, fmtTokens, locationLabel } from '../util'
 import { Avatar, Icon } from './common'
@@ -44,7 +45,7 @@ function ChatsView() {
 
   return (
     <>
-      <Section title="Общий">
+      <Section title={tr('Team', 'Общий')}>
         {row(
           'general',
           <>
@@ -54,14 +55,14 @@ function ChatsView() {
         )}
       </Section>
       <Section
-        title={`Групповые чаты${groups.length ? ` (${groups.length})` : ''}`}
+        title={tr('Group chats', 'Групповые чаты') + (groups.length ? ` (${groups.length})` : '')}
         actions={
-          <button className="icon-btn" title="Новый чат" onClick={() => set('modal', { kind: 'newchat' })}>
+          <button className="icon-btn" title={tr('New chat', 'Новый чат')} onClick={() => set('modal', { kind: 'newchat' })}>
             <Icon name="add" className="small" />
           </button>
         }
       >
-        {groups.length === 0 && <div className="empty-state" style={{ paddingTop: 4 }}>Модели создадут их сами, когда понадобится. Или создайте вручную: «+».</div>}
+        {groups.length === 0 && <div className="empty-state" style={{ paddingTop: 4 }}>{tr('The models create these when they need them. You can also add one with “+”.', 'Модели создадут их сами, когда понадобится. Или создайте вручную: «+».')}</div>}
         {groups.map((c) =>
           row(
             c.id,
@@ -80,8 +81,8 @@ function ChatsView() {
           )
         )}
       </Section>
-      <Section title="Личные чаты">
-        {dms.length === 0 && <div className="empty-state" style={{ paddingTop: 4 }}>У каждой модели будет личный чат с вами.</div>}
+      <Section title={tr('Private chats', 'Личные чаты')}>
+        {dms.length === 0 && <div className="empty-state" style={{ paddingTop: 4 }}>{tr('Each model gets a private chat with you.', 'У каждой модели будет личный чат с вами.')}</div>}
         {dms.map((c) => {
           const m = members.find((x) => x.agentId === c.dmAgentId)
           const a = m ? agents[m.agentId] : undefined
@@ -150,19 +151,19 @@ function ExplorerView() {
 
   return (
     <Section
-      title={meta?.name ?? 'Проект'}
+      title={meta?.name ?? tr('Project', 'Проект')}
       actions={
         <>
-          <button className="icon-btn" title="Обновить" onClick={() => void load()}>
+          <button className="icon-btn" title={tr('Refresh', 'Обновить')} onClick={() => void load()}>
             <Icon name="refresh" className="small" />
           </button>
-          <button className="icon-btn" title="Открыть папку в системе" onClick={() => void api.openExternal('.')}>
+          <button className="icon-btn" title={tr('Open folder', 'Открыть папку в системе')} onClick={() => void api.openExternal('.')}>
             <Icon name="folder-opened" className="small" />
           </button>
         </>
       }
     >
-      {root.length === 0 && <div className="empty-state">Папка пуста</div>}
+      {root.length === 0 && <div className="empty-state">{tr('The folder is empty', 'Папка пуста')}</div>}
       {root.map((e) => (
         <TreeNode key={e.path} entry={e} depth={0} refreshKey={refreshKey} />
       ))}
@@ -182,9 +183,9 @@ function TeamView() {
   return (
     <>
       <Section
-        title={`Команда (${members.length})`}
+        title={tr(`Team (${members.length})`, `Команда (${members.length})`)}
         actions={
-          <button className="icon-btn" title="Добавить модель" onClick={() => set('modal', { kind: 'addmember' })}>
+          <button className="icon-btn" title={tr('Add a model', 'Добавить модель')} onClick={() => set('modal', { kind: 'addmember' })}>
             <Icon name="add" className="small" />
           </button>
         }
@@ -208,17 +209,17 @@ function TeamView() {
                   </span>
                 </div>
                 <div className="muted" style={{ fontSize: 11.5, overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                  {locationLabel(a, chats)} · <span className={`act-${a?.activity}`}>{a ? ACTIVITY_LABEL[a.activity] : ''}</span> · {fmtTokens((a?.tokens.input ?? 0) + (a?.tokens.cacheRead ?? 0) + (a?.tokens.cacheWrite ?? 0) + (a?.tokens.output ?? 0))} ток.
+                  {locationLabel(a, chats)} · <span className={`act-${a?.activity}`}>{a ? ACTIVITY_LABEL[a.activity] : ''}</span> · {fmtTokens((a?.tokens.input ?? 0) + (a?.tokens.cacheRead ?? 0) + (a?.tokens.cacheWrite ?? 0) + (a?.tokens.output ?? 0))} {tr('tok.', 'ток.')}
                 </div>
-                {!p && <div style={{ color: 'var(--error)', fontSize: 11 }}>подключение удалено из библиотеки</div>}
+                {!p && <div style={{ color: 'var(--error)', fontSize: 11 }}>{tr('connection deleted from the library', 'подключение удалено из библиотеки')}</div>}
               </div>
               <button
                 className="icon-btn"
-                title="Убрать из команды"
-                aria-label={`Убрать ${m.name} из команды`}
+                title={tr('Remove from the team', 'Убрать из команды')}
+                aria-label={tr(`Remove ${m.name} from the team`, `Убрать ${m.name} из команды`)}
                 onClick={async (e) => {
                   e.stopPropagation()
-                  if (await askConfirm({ title: `Убрать ${m.name} из команды?`, text: 'Модель остановится, а её личный чат с вами будет скрыт.', action: 'Убрать' })) void api.removeMember(m.agentId)
+                  if (await askConfirm({ title: tr(`Remove ${m.name} from the team?`, `Убрать ${m.name} из команды?`), text: tr('The model will stop, and its private chat with you will be hidden.', 'Модель остановится, а её личный чат с вами будет скрыт.'), action: tr('Remove', 'Убрать') })) void api.removeMember(m.agentId)
                 }}
               >
                 <Icon name="trash" className="small" />
@@ -228,7 +229,7 @@ function TeamView() {
         })}
         {members.length === 0 && (
           <div className="empty-state">
-            В команде пока никого. <a onClick={() => set('modal', { kind: 'addmember' })}>Добавить модель</a>
+            {tr('No one on the team yet. ', 'В команде пока никого. ')}<a onClick={() => set('modal', { kind: 'addmember' })}>{tr('Add a model', 'Добавить модель')}</a>
           </div>
         )}
       </Section>
@@ -236,7 +237,12 @@ function TeamView() {
   )
 }
 
-const TITLES = { chats: 'Чаты', files: 'Проводник', team: 'Команда', settings: 'Настройки' }
+const TITLES = {
+  get chats() { return tr('Chats', 'Чаты') },
+  get files() { return tr('Files', 'Проводник') },
+  get team() { return tr('Team', 'Команда') },
+  get settings() { return tr('Settings', 'Настройки') }
+}
 
 export function Sidebar() {
   const view = useStore((s) => s.sideView)

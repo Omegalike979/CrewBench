@@ -274,6 +274,13 @@ a.btn:hover {
 .titlebar .no-drag {
   -webkit-app-region: no-drag;
 }
+.lang-switch {
+  flex-shrink: 0;
+}
+.lang-switch button {
+  padding: 3px 9px;
+  font-weight: 600;
+}
 
 .workbench {
   flex: 1;

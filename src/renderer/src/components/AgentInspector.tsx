@@ -1,5 +1,6 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import type { LogItem, PermissionMode } from '@shared/types'
+import { tr } from '@shared/i18n'
 import { useStore } from '../store'
 import { ACTIVITY_ICON, ACTIVITY_LABEL, api, estimateCost, fmtTime, fmtTokens, inkColor, locationLabel, providerLabel } from '../util'
 import { Avatar, Icon } from './common'
@@ -80,7 +81,7 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
           <div className="fhead" onClick={() => setOpen(!open)}>
             <Icon name={open ? 'chevron-down' : 'mail'} className="small" />
             <span className="t" style={{ fontFamily: 'var(--sans)' }}>
-              {open ? 'Входящие' : inboxPreview(item.text)}
+              {open ? tr('Inbox', 'Входящие') : inboxPreview(item.text)}
             </span>
             <span className="when">{fmtTime(item.ts)}</span>
           </div>
@@ -95,7 +96,7 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
           <div className="fhead" onClick={() => setOpen(!open)}>
             <Icon name={item.streaming ? 'loading' : 'lightbulb'} className={`small${item.streaming ? ' spin' : ''}`} />
             <span className="t" style={{ fontFamily: 'var(--sans)', fontStyle: 'italic' }}>
-              {open || item.streaming ? 'Размышления' : item.text.replace(/\s+/g, ' ').slice(0, 90)}
+              {open || item.streaming ? tr('Reasoning', 'Размышления') : item.text.replace(/\s+/g, ' ').slice(0, 90)}
             </span>
             <span className="when">{fmtTime(item.ts)}</span>
           </div>
@@ -121,7 +122,7 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
             <span className="t" title={item.title}>
               {item.title}
             </span>
-            {item.status === 'denied' && <span className="st-denied">отклонено</span>}
+            {item.status === 'denied' && <span className="st-denied">{tr('denied', 'отклонено')}</span>}
             {item.status === 'error' && <Icon name="error" className="small st-error" />}
             <span className="when">{fmtTime(item.ts)}</span>
           </div>
@@ -129,19 +130,19 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
             <div className="tool-body selectable">
               {preview && (
                 <>
-                  <div className="sec">вход</div>
+                  <div className="sec">{tr('input', 'вход')}</div>
                   <pre>{preview}</pre>
                 </>
               )}
               {item.diff && (
                 <>
-                  <div className="sec">изменения</div>
+                  <div className="sec">{tr('changes', 'изменения')}</div>
                   <DiffView diff={item.diff} />
                 </>
               )}
               {item.output !== undefined && (
                 <>
-                  <div className="sec">результат</div>
+                  <div className="sec">{tr('result', 'результат')}</div>
                   <pre>{item.output}</pre>
                 </>
               )}
@@ -163,7 +164,7 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
             <div className="fhead" onClick={() => setOpen(!open)}>
               <Icon name="fold" className="small" />
               <span className="t" style={{ fontFamily: 'var(--sans)' }}>
-                {item.before ? `Контекст сжат: ${fmtTokens(item.before)} → ${fmtTokens(item.after)}` : item.summary}
+                {item.before ? tr(`Context compacted: ${fmtTokens(item.before)} → ${fmtTokens(item.after)}`, `Контекст сжат: ${fmtTokens(item.before)} → ${fmtTokens(item.after)}`) : item.summary}
               </span>
               <span className="when">{fmtTime(item.ts)}</span>
             </div>
@@ -179,9 +180,9 @@ const FeedItem = memo(function FeedItem({ item }: { item: LogItem }) {
 })
 
 const MODES: Array<{ id: PermissionMode; label: string; title: string }> = [
-  { id: 'read-only', label: 'Read-only', title: 'Только чтение; правки и команды — с подтверждения' },
-  { id: 'auto', label: 'Auto', title: 'Правки в папке проекта и типовые команды — сами; остальное — с подтверждения' },
-  { id: 'full', label: 'Full', title: 'Полный доступ без подтверждений' }
+  { id: 'read-only', label: 'Read-only', get title() { return tr('Reading only; edits and commands need approval', 'Только чтение; правки и команды — с подтверждения') } },
+  { id: 'auto', label: 'Auto', get title() { return tr('Edits in the project folder and routine commands run freely; the rest needs approval', 'Правки в папке проекта и типовые команды — сами; остальное — с подтверждения') } },
+  { id: 'full', label: 'Full', get title() { return tr('Full access, no approvals', 'Полный доступ без подтверждений') } }
 ]
 
 export function AgentInspector({ agentId }: { agentId: string }) {
@@ -201,7 +202,7 @@ export function AgentInspector({ agentId }: { agentId: string }) {
 
   useEffect(() => setStick(true), [agentId])
 
-  if (!member || !state) return <div className="empty-state">Выберите модель</div>
+  if (!member || !state) return <div className="empty-state">{tr('Select a model', 'Выберите модель')}</div>
 
   const t = state.tokens
   const pct = t.contextWindow ? Math.min(100, (t.context / t.contextWindow) * 100) : 0
@@ -218,10 +219,10 @@ export function AgentInspector({ agentId }: { agentId: string }) {
               {member.name} <span className="faint mono" style={{ fontSize: 11.5, fontWeight: 400 }}>@{member.handle}</span>
             </div>
             <div className="model-id" title={profile?.model}>
-              {profile ? `${profile.model} · ${providerLabel(profile.baseUrl)}` : 'подключение удалено'}
+              {profile ? `${profile.model} · ${providerLabel(profile.baseUrl)}` : tr('connection deleted', 'подключение удалено')}
             </div>
           </div>
-          <button className="icon-btn" title="Личный чат" onClick={() => openTab({ kind: 'chat', id: `dm-${agentId}` })}>
+          <button className="icon-btn" title={tr('Private chat', 'Личный чат')} onClick={() => openTab({ kind: 'chat', id: `dm-${agentId}` })}>
             <Icon name="comment" />
           </button>
         </div>
@@ -242,36 +243,36 @@ export function AgentInspector({ agentId }: { agentId: string }) {
         <div className="insp-controls">
           {member.paused ? (
             <button className="btn small" onClick={() => void api.setPaused(agentId, false)}>
-              <Icon name="debug-start" className="small" /> Продолжить
+              <Icon name="debug-start" className="small" /> {tr('Resume', 'Продолжить')}
             </button>
           ) : (
-            <button className="btn secondary small" onClick={() => void api.setPaused(agentId, true)} title="Пауза: прервать и не запускать, пока не снимете">
-              <Icon name="debug-pause" className="small" /> Пауза
+            <button className="btn secondary small" onClick={() => void api.setPaused(agentId, true)} title={tr('Pause: stop now and stay stopped until you resume', 'Пауза: прервать и не запускать, пока не снимете')}>
+              <Icon name="debug-pause" className="small" /> {tr('Pause', 'Пауза')}
             </button>
           )}
-          <button className="btn secondary small" disabled={!busy} onClick={() => void api.stopAgent(agentId)} title="Прервать текущий шаг">
-            <Icon name="debug-stop" className="small" /> Стоп
+          <button className="btn secondary small" disabled={!busy} onClick={() => void api.stopAgent(agentId)} title={tr('Stop the current step', 'Прервать текущий шаг')}>
+            <Icon name="debug-stop" className="small" /> {tr('Stop', 'Стоп')}
           </button>
           {state.activity === 'error' && !member.paused && (
-            <button className="btn secondary small" onClick={() => void api.wakeAgent(agentId)} title="Повторить">
-              <Icon name="refresh" className="small" /> Повторить
+            <button className="btn secondary small" onClick={() => void api.wakeAgent(agentId)} title={tr('Retry', 'Повторить')}>
+              <Icon name="refresh" className="small" /> {tr('Retry', 'Повторить')}
             </button>
           )}
-          <button className="btn secondary small" onClick={() => void api.compactAgent(agentId)} title={member.contextEconomy?.enabled ? 'Сократить контекст локально и сохранить историю в памяти' : 'Сжать контекст с сохранением важного'}>
-            <Icon name="collapse-all" className="small" /> Сжать
+          <button className="btn secondary small" onClick={() => void api.compactAgent(agentId)} title={member.contextEconomy?.enabled ? tr('Trim the context locally and keep the history in memory', 'Сократить контекст локально и сохранить историю в памяти') : tr('Compact the context, keeping what matters', 'Сжать контекст с сохранением важного')}>
+            <Icon name="collapse-all" className="small" /> {tr('Compact', 'Сжать')}
           </button>
           <ContextEconomyControl key={agentId} member={member} />
           <button
             className={`btn small ${member.dnd ? '' : 'secondary'}`}
             onClick={() => void api.setDnd(agentId, !member.dnd)}
-            title="Не беспокоить: уведомления только от вас и прямых @упоминаний"
+            title={tr('Do not disturb: only you and direct @mentions get through', 'Не беспокоить: уведомления только от вас и прямых @упоминаний')}
           >
-            <Icon name={member.dnd ? 'bell-slash' : 'bell'} className="small" /> Не беспокоить: {member.dnd ? 'вкл' : 'выкл'}
+            <Icon name={member.dnd ? 'bell-slash' : 'bell'} className="small" /> {tr('Do not disturb: ', 'Не беспокоить: ')}{member.dnd ? tr('on', 'вкл') : tr('off', 'выкл')}
           </button>
         </div>
         <div className="insp-controls">
           <span className="faint" style={{ fontSize: 11.5 }}>
-            Права:
+            {tr('Access:', 'Права:')}
           </span>
           <div className="seg">
             {MODES.map((m) => (
@@ -285,7 +286,7 @@ export function AgentInspector({ agentId }: { agentId: string }) {
       <div className="stats">
         <div className="stat ctx">
           <div className="row">
-            <span className="l">Контекст</span>
+            <span className="l">{tr('Context', 'Контекст')}</span>
             <span className="grow" />
             <span className="mono" style={{ fontSize: 11.5 }}>
               {fmtTokens(t.context)} / {fmtTokens(t.contextWindow)} ({Math.round(pct)}%)
@@ -297,27 +298,27 @@ export function AgentInspector({ agentId }: { agentId: string }) {
         </div>
         <div className="stat">
           <div className="v">{fmtTokens(t.input + t.cacheRead + t.cacheWrite)}</div>
-          <div className="l">вход</div>
+          <div className="l">{tr('input', 'вход')}</div>
         </div>
         <div className="stat">
           <div className="v">{fmtTokens(t.output)}</div>
-          <div className="l">выход</div>
+          <div className="l">{tr('output', 'выход')}</div>
         </div>
         <div className="stat">
           <div className="v">{fmtTokens(t.cacheRead)}</div>
-          <div className="l">из кэша</div>
+          <div className="l">{tr('from cache', 'из кэша')}</div>
         </div>
         <div className="stat">
           <div className="v">{t.requests}</div>
-          <div className="l">запросов</div>
+          <div className="l">{tr('requests', 'запросов')}</div>
         </div>
         <div className="stat">
           <div className="v">{t.compactions}</div>
-          <div className="l">сжатий</div>
+          <div className="l">{tr('compactions', 'сжатий')}</div>
         </div>
         <div className="stat">
           <div className="v">{cost === null ? '—' : `$${cost.toFixed(2)}`}</div>
-          <div className="l">стоимость</div>
+          <div className="l">{tr('cost', 'стоимость')}</div>
         </div>
       </div>
       {state.todos.length > 0 && (
@@ -343,7 +344,7 @@ export function AgentInspector({ agentId }: { agentId: string }) {
           if (bottom !== stick) setStick(bottom)
         }}
       >
-        {(!log || log.length === 0) && <div className="empty-state">Здесь будет видно, что делает {member.name}: мысли, вызовы инструментов, правки файлов.</div>}
+        {(!log || log.length === 0) && <div className="empty-state">{tr(`Here you will see what ${member.name} is doing: reasoning, tool calls and file edits.`, `Здесь будет видно, что делает ${member.name}: мысли, вызовы инструментов, правки файлов.`)}</div>}
         {log?.map((item) => <FeedItem key={item.id} item={item} />)}
       </div>
     </>

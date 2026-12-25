@@ -1,4 +1,5 @@
-import type { Activity, AgentState, Chat, MemberConfig, ModelProfile } from '@shared/types'
+import type { Activity, AgentState, Chat, Language, MemberConfig, ModelProfile } from '@shared/types'
+import { getLanguage, locale, setLanguage, tr } from '@shared/i18n'
 import { useStore, type ConfirmRequest } from './store'
 
 export const api = window.crew
@@ -6,6 +7,19 @@ export const api = window.crew
 export type Platform = 'win' | 'mac' | 'linux'
 export const PLATFORM: Platform = /Windows/.test(navigator.userAgent) ? 'win' : /Mac OS/.test(navigator.userAgent) ? 'mac' : 'linux'
 export const MOD = PLATFORM === 'mac' ? '⌘' : 'Ctrl'
+
+/** Switches the interface language and remembers it. App remounts on the new setting, so every text updates. */
+export async function changeLanguage(language: Language): Promise<void> {
+  if (language === getLanguage()) return
+  const settings = await api.saveSettings({ language })
+  applyLanguage(settings.language)
+  useStore.getState().set('settings', settings)
+}
+
+export function applyLanguage(language: Language): void {
+  setLanguage(language)
+  document.documentElement.lang = language
+}
 
 /** In-app replacement for window.confirm(), which freezes the UI and steals input focus on Windows. */
 export function askConfirm(req: Omit<ConfirmRequest, 'resolve'>): Promise<boolean> {
@@ -19,8 +33,10 @@ export function askConfirm(req: Omit<ConfirmRequest, 'resolve'>): Promise<boolea
   })
 }
 
-/** Russian plural: plural(5, 'процесс', 'процесса', 'процессов') -> "5 процессов". */
-export function plural(n: number, one: string, few: string, many: string): string {
+/** plural(5, ['process', 'processes'], ['процесс', 'процесса', 'процессов']) -> "5 processes" / "5 процессов". */
+export function plural(n: number, en: [one: string, many: string], ru: [one: string, few: string, many: string]): string {
+  if (getLanguage() === 'en') return `${n} ${n === 1 ? en[0] : en[1]}`
+  const [one, few, many] = ru
   const d = n % 10
   const h = n % 100
   const word = d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many
@@ -43,9 +59,9 @@ export function fmtDay(ts: number): string {
   const d = new Date(ts)
   const today = new Date()
   const yesterday = new Date(Date.now() - 86_400_000)
-  if (d.toDateString() === today.toDateString()) return 'Сегодня'
-  if (d.toDateString() === yesterday.toDateString()) return 'Вчера'
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined })
+  if (d.toDateString() === today.toDateString()) return tr('Today', 'Сегодня')
+  if (d.toDateString() === yesterday.toDateString()) return tr('Yesterday', 'Вчера')
+  return d.toLocaleDateString(locale(), { day: 'numeric', month: 'long', year: d.getFullYear() !== today.getFullYear() ? 'numeric' : undefined })
 }
 
 export function initials(name: string): string {
@@ -55,15 +71,15 @@ export function initials(name: string): string {
 }
 
 export const ACTIVITY_LABEL: Record<Activity, string> = {
-  idle: 'ожидает',
-  thinking: 'думает…',
-  writing: 'пишет…',
-  tool: 'работает',
-  waiting_approval: 'ждёт подтверждения',
-  compacting: 'сжимает контекст…',
-  retrying: 'повтор запроса',
-  error: 'ошибка',
-  paused: 'на паузе'
+  get idle() { return tr('idle', 'ожидает') },
+  get thinking() { return tr('thinking…', 'думает…') },
+  get writing() { return tr('writing…', 'пишет…') },
+  get tool() { return tr('working', 'работает') },
+  get waiting_approval() { return tr('waiting for approval', 'ждёт подтверждения') },
+  get compacting() { return tr('compacting context…', 'сжимает контекст…') },
+  get retrying() { return tr('retrying', 'повтор запроса') },
+  get error() { return tr('error', 'ошибка') },
+  get paused() { return tr('paused', 'на паузе') }
 }
 
 export const ACTIVITY_ICON: Record<Activity, string> = {
@@ -87,7 +103,7 @@ export function locationLabel(a: AgentState | undefined, chats: Chat[]): string 
   if (a.location === 'working') return 'Working'
   const c = chats.find((x) => x.id === a.location)
   if (!c) return a.location
-  return c.kind === 'dm' ? 'Личный чат' : `#${c.name}`
+  return c.kind === 'dm' ? tr('Private chat', 'Личный чат') : `#${c.name}`
 }
 
 export function chatTitle(c: Chat | undefined): string {
@@ -145,7 +161,7 @@ export function providerLabel(baseUrl: string): string {
     if (host.startsWith('api.') && host.split('.').length > 2) host = host.slice(4)
     return u.port ? `${host}:${u.port}` : host
   } catch {
-    return baseUrl.trim() || 'без адреса'
+    return baseUrl.trim() || tr('no address', 'без адреса')
   }
 }
 

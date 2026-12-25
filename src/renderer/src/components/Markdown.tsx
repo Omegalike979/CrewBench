@@ -4,6 +4,7 @@ import remarkGfm from 'remark-gfm'
 import rehypeHighlight from 'rehype-highlight'
 import type { MemberConfig } from '@shared/types'
 import { findMentions } from '@shared/mentions'
+import { tr } from '@shared/i18n'
 import { Icon } from './common'
 import { inkColor } from '../util'
 
@@ -38,7 +39,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     <pre>
       <button
         className="icon-btn copy"
-        title="Копировать"
+        title={tr('Copy', 'Копировать')}
         onClick={(e) => {
           const code = (e.currentTarget.parentElement?.querySelector('code')?.textContent ?? '').replace(/\n$/, '')
           void navigator.clipboard.writeText(code)

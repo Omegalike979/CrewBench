@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { saveUi, useStore } from '../store'
 import { ACTIVITY_LABEL, api, fmtTime, fmtTokens, inkColor, isBusy, locationLabel, MOD, plural } from '../util'
 import { Avatar, Icon } from './common'
+import { locale, tr } from '@shared/i18n'
 
 /** Top strip: where every model is and what it is doing right now. */
 export function TeamStrip() {
@@ -19,9 +20,9 @@ export function TeamStrip() {
       {members.length === 0 && (
         <div className="empty">
           <Icon name="organization" />
-          <span>В команде пока нет моделей.</span>
+          <span>{tr('No models on the team yet.', 'В команде пока нет моделей.')}</span>
           <button className="btn small" onClick={() => set('modal', { kind: 'addmember' })}>
-            <Icon name="add" className="small" /> Добавить
+            <Icon name="add" className="small" /> {tr('Add', 'Добавить')}
           </button>
         </div>
       )}
@@ -41,14 +42,14 @@ export function TeamStrip() {
             onDoubleClick={() => {
               if (a.location !== 'working') openTab({ kind: 'chat', id: a.location })
             }}
-            title={`${m.name} — ${loc}${a.statusNote ? ': ' + a.statusNote : ''}\nДвойной клик — перейти в чат, где модель сейчас`}
+            title={`${m.name} — ${loc}${a.statusNote ? ': ' + a.statusNote : ''}\n${tr('Double-click to open the chat the model is in', 'Двойной клик — перейти в чат, где модель сейчас')}`}
           >
             <Avatar member={m} state={a} size={30} />
             <div className="info">
               <div className="name">
                 {m.name}
-                {m.dnd && <Icon name="bell-slash" title="Не беспокоить" />}
-                {m.paused && <Icon name="debug-pause" title="На паузе" />}
+                {m.dnd && <Icon name="bell-slash" title={tr('Do not disturb', 'Не беспокоить')} />}
+                {m.paused && <Icon name="debug-pause" title={tr('Paused', 'На паузе')} />}
               </div>
               <div className="where">
                 <Icon name={a.location === 'working' ? 'tools' : 'comment-discussion'} className="small" style={{ fontSize: 12 }} />
@@ -57,10 +58,10 @@ export function TeamStrip() {
               </div>
             </div>
             <div>
-              <div className="tokens" title={`Всего токенов: ${total.toLocaleString('ru-RU')}\nКонтекст: ${t.context.toLocaleString('ru-RU')} / ${t.contextWindow.toLocaleString('ru-RU')}`}>
+              <div className="tokens" title={`${tr('Total tokens', 'Всего токенов')}: ${total.toLocaleString(locale())}\n${tr('Context', 'Контекст')}: ${t.context.toLocaleString(locale())} / ${t.contextWindow.toLocaleString(locale())}`}>
                 {fmtTokens(total)}
               </div>
-              <div className="ctxbar" title={`Контекст ${Math.round(pct)}%`}>
+              <div className="ctxbar" title={tr(`Context ${Math.round(pct)}%`, `Контекст ${Math.round(pct)}%`)}>
                 <div style={{ width: `${pct}%`, background: pct > 70 ? 'var(--warn)' : inkColor(m.color) }} />
               </div>
             </div>
@@ -106,24 +107,24 @@ export function StatusBar() {
         </div>
       )}
       {meta && (
-        <div className="sb-item click" onClick={() => togglePanel()} title={`Панель событий и терминала (${MOD}+J)`}>
+        <div className="sb-item click" onClick={() => togglePanel()} title={tr(`Events and terminal panel (${MOD}+J)`, `Панель событий и терминала (${MOD}+J)`)}>
           <Icon name={busy ? 'sync' : 'check'} className={busy ? 'spin' : ''} />
-          {busy ? `работают: ${busy} из ${members.length}` : members.length ? 'команда ждёт' : 'нет моделей'}
+          {busy ? tr(`working: ${busy} of ${members.length}`, `работают: ${busy} из ${members.length}`) : members.length ? tr('team is idle', 'команда ждёт') : tr('no models', 'нет моделей')}
         </div>
       )}
       {approvals.length > 0 && (
-        <div className="sb-item warn-item" title="Ожидают подтверждения">
-          <Icon name="shield" /> {approvals.length} на подтверждение
+        <div className="sb-item warn-item" title={tr('Waiting for your approval', 'Ожидают подтверждения')}>
+          <Icon name="shield" /> {approvals.length} {tr('to approve', 'на подтверждение')}
         </div>
       )}
       {running > 0 && (
         <div className="sb-item click" onClick={() => togglePanel('terminal')}>
-          <Icon name="terminal" /> {plural(running, 'процесс', 'процесса', 'процессов')}
+          <Icon name="terminal" /> {plural(running, ['process', 'processes'], ['процесс', 'процесса', 'процессов'])}
         </div>
       )}
       <span className="grow" />
       {meta && (
-        <div className="sb-item" title="Токены всей команды: вход (вкл. кэш) / выход">
+        <div className="sb-item" title={tr('Tokens for the whole team: input (incl. cache) / output', 'Токены всей команды: вход (вкл. кэш) / выход')}>
           <Icon name="dashboard" /> ↑{fmtTokens(input)} ↓{fmtTokens(output)}
         </div>
       )}
@@ -154,14 +155,14 @@ export function BottomPanel() {
     <>
       <div className="panel-tabs">
         <button className={`panel-tab${tab === 'events' ? ' active' : ''}`} onClick={() => set('panelTab', 'events')}>
-          События
+          {tr('Events', 'События')}
         </button>
         <button className={`panel-tab${tab === 'terminal' ? ' active' : ''}`} onClick={() => set('panelTab', 'terminal')}>
-          Терминал моделей {commands.some((c) => c.status === 'running') && <Icon name="loading" className="small spin" />}
+          {tr('Model terminal ', 'Терминал моделей ')}{commands.some((c) => c.status === 'running') && <Icon name="loading" className="small spin" />}
         </button>
         <span className="grow" />
-        <button className="icon-btn" title={`Скрыть панель (${MOD}+J)`}
-          aria-label="Скрыть панель"
+        <button className="icon-btn" title={tr(`Hide panel (${MOD}+J)`, `Скрыть панель (${MOD}+J)`)}
+          aria-label={tr('Hide panel', 'Скрыть панель')}
           onClick={() => {
             set('panelOpen', false)
             saveUi('panelOpen', false)
@@ -173,7 +174,7 @@ export function BottomPanel() {
       <div className="panel-body" ref={tab === 'events' ? evRef : undefined}>
         {tab === 'events' && (
           <div className="selectable">
-            {events.length === 0 && <div className="empty-state">Здесь появятся конфликты файлов, ошибки API, сжатия контекста.</div>}
+            {events.length === 0 && <div className="empty-state">{tr('File conflicts, API errors and context compactions will appear here.', 'Здесь появятся конфликты файлов, ошибки API, сжатия контекста.')}</div>}
             {events.map((e) => (
               <div key={e.id} className={`ev-row ${e.level}`}>
                 <span className="ts">{fmtTime(e.ts)}</span>
@@ -185,7 +186,7 @@ export function BottomPanel() {
         {tab === 'terminal' && (
           <div className="term">
             <div className="runs">
-              {commands.length === 0 && <div className="empty-state">Команды, которые запускают модели, будут здесь.</div>}
+              {commands.length === 0 && <div className="empty-state">{tr('Commands the models run will appear here.', 'Команды, которые запускают модели, будут здесь.')}</div>}
               {[...commands].reverse().map((c) => {
                 const m = members.find((x) => x.agentId === c.agentId)
                 return (
@@ -197,9 +198,9 @@ export function BottomPanel() {
                       <span style={{ color: m ? inkColor(m.color) : undefined }}>{m?.name ?? '?'}</span>
                       <span>{fmtTime(c.startedAt)}</span>
                       <span className={c.status === 'running' ? 'st-running' : c.status === 'done' && c.exitCode === 0 ? 'st-ok' : 'st-error'}>
-                        {c.status === 'running' ? 'выполняется' : c.status === 'done' ? `код ${c.exitCode}` : c.status}
+                        {c.status === 'running' ? tr('running', 'выполняется') : c.status === 'done' ? tr(`exit ${c.exitCode}`, `код ${c.exitCode}`) : c.status}
                       </span>
-                      {c.background && <span>фон</span>}
+                      {c.background && <span>{tr('background', 'фон')}</span>}
                     </div>
                   </div>
                 )
@@ -217,7 +218,7 @@ export function BottomPanel() {
                     <>
                       {'\n'}
                       <button className="btn danger small" onClick={() => void api.killCommand(run.id)}>
-                        Остановить
+                        {tr('Stop', 'Остановить')}
                       </button>
                     </>
                   )}
@@ -233,11 +234,11 @@ export function BottomPanel() {
 
 /** Why a tool call needs approval (the core speaks English to the models). */
 const REASON: Record<string, string> = {
-  'read-only mode': 'режим Read-only',
-  'writing outside the workspace': 'запись вне проекта',
-  'reading outside the workspace': 'чтение вне проекта',
-  'command needs approval': 'нужно разрешение',
-  'potentially destructive command': 'опасная команда'
+  get 'read-only mode'() { return tr('Read-only mode', 'режим Read-only') },
+  get 'writing outside the workspace'() { return tr('writes outside the project', 'запись вне проекта') },
+  get 'reading outside the workspace'() { return tr('reads outside the project', 'чтение вне проекта') },
+  get 'command needs approval'() { return tr('needs your approval', 'нужно разрешение') },
+  get 'potentially destructive command'() { return tr('potentially destructive', 'опасная команда') }
 }
 
 export function Overlays() {
@@ -264,7 +265,7 @@ export function Overlays() {
             <div className="who">
               <Avatar member={m} size={20} />
               <b style={{ color: m ? inkColor(m.color) : undefined }}>{m?.name}</b>
-              <span>хочет выполнить</span>
+              <span>{tr('wants to run', 'хочет выполнить')}</span>
               <span className="mono">{a.tool}</span>
               <span className="grow" />
               <span className="faint">{REASON[a.detail] ?? a.detail}</span>
@@ -272,21 +273,21 @@ export function Overlays() {
             <div className="what">{a.title}</div>
             <div className="acts">
               <button className="btn small" onClick={() => void api.resolveApproval(a.id, 'allow')}>
-                Разрешить
+                {tr('Allow', 'Разрешить')}
               </button>
               {a.sessionScope && (
-                <button className="btn secondary small" title={`Не спрашивать до перезапуска: ${a.sessionScope}`} onClick={() => void api.resolveApproval(a.id, 'allow-session')}>
-                  Всегда в этой сессии
+                <button className="btn secondary small" title={tr(`Don't ask again until restart: ${a.sessionScope}`, `Не спрашивать до перезапуска: ${a.sessionScope}`)} onClick={() => void api.resolveApproval(a.id, 'allow-session')}>
+                  {tr('Always this session', 'Всегда в этой сессии')}
                 </button>
               )}
               <input
-                placeholder="причина отказа (необяз.)"
+                placeholder={tr('reason for denying (optional)', 'причина отказа (необяз.)')}
                 value={reasons[a.id] ?? ''}
                 onChange={(e) => setReasons({ ...reasons, [a.id]: e.target.value })}
                 onKeyDown={(e) => e.key === 'Enter' && void api.resolveApproval(a.id, 'deny', reasons[a.id])}
               />
               <button className="btn danger small" onClick={() => void api.resolveApproval(a.id, 'deny', reasons[a.id])}>
-                Отклонить
+                {tr('Deny', 'Отклонить')}
               </button>
             </div>
           </div>

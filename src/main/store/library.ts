@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { randomUUID } from 'node:crypto'
 import type { AppSettings, ModelProfile, NewProfileInput } from '@shared/types'
+import { normalizeLanguage } from '@shared/i18n'
 import { readJsonSync, writeJsonSync } from './persist'
 
 /** Encrypts secrets at rest. In Electron this is safeStorage (DPAPI on Windows). */
@@ -11,6 +12,7 @@ export interface Cipher {
 }
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  language: 'en',
   shell: 'auto',
   autoCompactPercent: 80,
   maxStepsPerTurn: 150,
@@ -32,6 +34,7 @@ export class Library {
     this.profiles = readJsonSync<ModelProfile[]>(join(root, 'library.json'), [])
     this.keys = readJsonSync<Record<string, string>>(join(root, 'keys.json'), {})
     this.settings = { ...DEFAULT_SETTINGS, ...readJsonSync<Partial<AppSettings>>(join(root, 'settings.json'), {}) }
+    this.settings.language = normalizeLanguage(this.settings.language)
     for (const p of this.profiles) p.hasKey = Boolean(this.keys[p.id])
   }
 

@@ -4,11 +4,12 @@ import { api, chatTitle, MOD } from './util'
 import { AgentInspector } from './components/AgentInspector'
 import { ChatView } from './components/ChatView'
 import { BottomPanel, Overlays, StatusBar, TeamStrip } from './components/Chrome'
-import { Icon, Logo, Resizer } from './components/common'
+import { Icon, LanguageSwitch, Logo, Resizer } from './components/common'
 import { FileView } from './components/FileView'
 import { ConfirmDialog, Modals } from './components/Modals'
 import { Sidebar } from './components/Sidebar'
 import { Welcome } from './components/Welcome'
+import { tr } from '@shared/i18n'
 
 function ActivityBar() {
   const view = useStore((s) => s.sideView)
@@ -38,11 +39,11 @@ function ActivityBar() {
 
   return (
     <div className="activitybar">
-      {item('chats', 'comment-discussion', `Чаты (${MOD}+1)`, totalUnread)}
-      {item('files', 'files', `Проводник (${MOD}+2)`)}
-      {item('team', 'organization', `Команда (${MOD}+3)`, approvals)}
+      {item('chats', 'comment-discussion', tr(`Chats (${MOD}+1)`, `Чаты (${MOD}+1)`), totalUnread)}
+      {item('files', 'files', tr(`Files (${MOD}+2)`, `Проводник (${MOD}+2)`))}
+      {item('team', 'organization', tr(`Team (${MOD}+3)`, `Команда (${MOD}+3)`), approvals)}
       <div className="grow" />
-      {item('settings', 'settings-gear', 'Настройки')}
+      {item('settings', 'settings-gear', tr('Settings', 'Настройки'))}
     </div>
   )
 }
@@ -79,8 +80,8 @@ function Tabs() {
             {n > 0 && <span className="count-badge">{n}</span>}
             <button
               className="icon-btn close"
-              title={`Закрыть (${MOD}+W)`}
-              aria-label={`Закрыть вкладку ${label}`}
+              title={tr(`Close (${MOD}+W)`, `Закрыть (${MOD}+W)`)}
+              aria-label={tr(`Close tab ${label}`, `Закрыть вкладку ${label}`)}
               onClick={(e) => {
                 e.stopPropagation()
                 closeTab(key)
@@ -105,7 +106,7 @@ function Editor() {
         <div className="big">
           <Icon name="comment-discussion" />
         </div>
-        <p>Откройте чат слева</p>
+        <p>{tr('Open a chat on the left', 'Откройте чат слева')}</p>
       </div>
     )
   if (tab.kind === 'chat') return <ChatView chatId={tab.id} key={tab.id} />
@@ -186,14 +187,15 @@ function TitleBar() {
       </div>
       {meta && <span className="project-name">{meta.name}</span>}
       <span className="spacer" />
+      <LanguageSwitch />
       {meta && (
         <div className="row no-drag" style={{ gap: 2 }}>
-          <button className={`icon-btn${sidebarVisible ? ' active' : ''}`} title={`Боковая панель (${MOD}+B)`} onClick={() => set('sidebarVisible', !sidebarVisible)}>
+          <button className={`icon-btn${sidebarVisible ? ' active' : ''}`} title={tr(`Sidebar (${MOD}+B)`, `Боковая панель (${MOD}+B)`)} onClick={() => set('sidebarVisible', !sidebarVisible)}>
             <Icon name="layout-sidebar-left" />
           </button>
           <button
             className={`icon-btn${panelOpen ? ' active' : ''}`}
-            title={`Нижняя панель (${MOD}+J)`}
+            title={tr(`Bottom panel (${MOD}+J)`, `Нижняя панель (${MOD}+J)`)}
             onClick={() => {
               set('panelOpen', !panelOpen)
               saveUi('panelOpen', !panelOpen)
@@ -203,7 +205,7 @@ function TitleBar() {
           </button>
           <button
             className={`icon-btn${inspectorOpen ? ' active' : ''}`}
-            title={`Активность модели (${MOD}+Shift+A)`}
+            title={tr(`Model activity (${MOD}+Shift+A)`, `Активность модели (${MOD}+Shift+A)`)}
             onClick={() => {
               set('inspectorOpen', !inspectorOpen)
               saveUi('inspectorOpen', !inspectorOpen)
@@ -211,7 +213,7 @@ function TitleBar() {
           >
             <Icon name="layout-sidebar-right" />
           </button>
-          <button className="icon-btn" title="Закрыть проект" onClick={() => void api.closeProject()}>
+          <button className="icon-btn" title={tr('Close project', 'Закрыть проект')} onClick={() => void api.closeProject()}>
             <Icon name="close-all" />
           </button>
         </div>
@@ -224,11 +226,11 @@ export function App() {
   const meta = useStore((s) => s.meta)
   const apply = useStore((s) => s.apply)
   const set = useStore((s) => s.set)
+  const language = useStore((s) => s.settings?.language)
 
   useEffect(() => {
     const off = api.onEvent(apply)
     void (async () => {
-      set('settings', await api.getSettings())
       set('profiles', await api.listProfiles())
       set('projects', await api.listProjects())
     })()
@@ -269,7 +271,8 @@ export function App() {
   }, [])
 
   return (
-    <div className="app">
+    // The key remounts the whole tree when the language changes: texts are plain function calls, not state.
+    <div className="app" key={language}>
       <TitleBar />
       {meta ? <Workbench /> : <Welcome />}
       {meta && <StatusBar />}

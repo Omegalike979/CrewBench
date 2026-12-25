@@ -20,6 +20,7 @@ import type {
 import { SYSTEM_ID, USER_ID } from '@shared/types'
 import { normalizeContextEconomy } from '@shared/contextEconomy'
 import { findMentions, makeHandle, slugify } from '@shared/mentions'
+import { tr } from '@shared/i18n'
 import type { Library } from '../store/library'
 import { appendLineSync, DebouncedJson, readJsonLinesSync, readJsonSync, writeJsonSync } from '../store/persist'
 import { Agent, type AgentPersisted, type Priority } from './agent'
@@ -281,7 +282,7 @@ export class ProjectRuntime {
     this.emit({ type: 'chat:upsert', chat: dm })
     this.emit({ type: 'agent', state: agent.state })
     this.emit({ type: 'log:reset', agentId, items: [] })
-    this.postMessage('general', SYSTEM_ID, `${name} (@${handle}) присоединяется к команде`, 'event')
+    this.postMessage('general', SYSTEM_ID, tr(`${name} (@${handle}) joins the team`, `${name} (@${handle}) присоединяется к команде`), 'event')
     for (const other of this.agents.values()) {
       if (other.id !== agentId)
         other.deliver({ kind: 'system', text: `${name} (@${handle}) joined the team.`, wake: false })
@@ -306,7 +307,7 @@ export class ProjectRuntime {
     }
     this.projectFile.schedule()
     this.emit({ type: 'members', members: this.members })
-    this.postMessage('general', SYSTEM_ID, `${m.name} покидает команду`, 'event')
+    this.postMessage('general', SYSTEM_ID, tr(`${m.name} leaves the team`, `${m.name} покидает команду`), 'event')
     for (const other of this.agents.values()) other.deliver({ kind: 'system', text: `${m.name} (@${m.handle}) left the team.`, wake: false })
   }
 
@@ -333,13 +334,13 @@ export class ProjectRuntime {
 
   setContextEconomy(agentId: string, config: ContextEconomyConfig): void {
     const member = this.member(agentId)
-    if (!member) throw new Error('Модель не найдена')
+    if (!member) throw new Error(tr('Model not found', 'Модель не найдена'))
     const previous = normalizeContextEconomy(member.contextEconomy)
     const next = normalizeContextEconomy(config)
     if (JSON.stringify(previous) === JSON.stringify(next)) return
     this.updateMember(agentId, { contextEconomy: next })
     this.agents.get(agentId)?.onContextEconomyChanged(previous, next)
-    this.logEvent('info', `${member.name}: экономия контекста ${next.enabled ? `включена (${next.level}, ${next.focus})` : 'выключена'}`, agentId)
+    this.logEvent('info', `${member.name}: ${tr('context economy', 'экономия контекста')} ${next.enabled ? `${tr('on', 'включена')} (${next.level}, ${next.focus})` : tr('off', 'выключена')}`, agentId)
   }
 
   setDnd(agentId: string, on: boolean, by: 'self' | 'user'): void {
@@ -431,7 +432,7 @@ export class ProjectRuntime {
     this.projectFile.schedule()
     this.emit({ type: 'chat:upsert', chat })
     const creator = this.memberName(createdBy)
-    this.postMessage(chat.id, SYSTEM_ID, `${creator} создаёт чат${topic ? ` — ${topic}` : ''}`, 'event')
+    this.postMessage(chat.id, SYSTEM_ID, `${creator} ${tr('creates the chat', 'создаёт чат')}${topic ? ` — ${topic}` : ''}`, 'event')
     for (const id of uniq) {
       if (id === createdBy) continue
       this.agents.get(id)?.deliver({
@@ -452,7 +453,7 @@ export class ProjectRuntime {
     chat.members = [...chat.members, ...added]
     this.projectFile.schedule()
     this.emit({ type: 'chat:upsert', chat })
-    this.postMessage(chat.id, SYSTEM_ID, `${this.memberName(by)} добавляет ${added.map((id) => this.memberName(id)).join(', ')}`, 'event')
+    this.postMessage(chat.id, SYSTEM_ID, tr(`${this.memberName(by)} adds ${added.map((id) => this.memberName(id)).join(', ')}`, `${this.memberName(by)} добавляет ${added.map((id) => this.memberName(id)).join(', ')}`), 'event')
     for (const id of added) {
       this.agents.get(id)?.deliver({
         kind: 'system',
@@ -468,7 +469,7 @@ export class ProjectRuntime {
     chat.members = chat.members.filter((id) => id !== agentId)
     this.projectFile.schedule()
     this.emit({ type: 'chat:upsert', chat })
-    this.postMessage(chat.id, SYSTEM_ID, `${this.memberName(agentId)} выходит из чата`, 'event')
+    this.postMessage(chat.id, SYSTEM_ID, tr(`${this.memberName(agentId)} leaves the chat`, `${this.memberName(agentId)} выходит из чата`), 'event')
     const a = this.agents.get(agentId)
     if (a && a.state.location === chatId) a.setLocation('general')
   }
@@ -560,7 +561,7 @@ export class ProjectRuntime {
     if (!trimmed) return null
     if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return runUserCommand(this, chatId, trimmed)
     const chat = this.chat(chatId)
-    if (!chat) return { ok: false, text: 'Чат не найден' }
+    if (!chat) return { ok: false, text: tr('Chat not found', 'Чат не найден') }
     // A paused model still gets the message; it will answer once resumed.
     this.postMessage(chatId, USER_ID, trimmed.startsWith('//') ? trimmed.slice(1) : trimmed)
     return null
@@ -619,7 +620,7 @@ export class ProjectRuntime {
     this.emit({ type: 'approval:remove', id })
     const { req } = entry
     if (decision === 'allow-session' && req.sessionScope) {
-      this.logEvent('info', `${this.memberName(req.agentId)}: разрешено до конца сессии — ${req.sessionScope}`, req.agentId)
+      this.logEvent('info', tr(`${this.memberName(req.agentId)}: allowed until the end of the session — ${req.sessionScope}`, `${this.memberName(req.agentId)}: разрешено до конца сессии — ${req.sessionScope}`), req.agentId)
     }
     entry.resolve({ decision, reason })
   }
@@ -643,15 +644,15 @@ export class ProjectRuntime {
         kind: 'system',
         text: `CONFLICT on ${relPath}: ${a} tried to edit it, but you changed it after they had read it, so their edit was rejected. They will re-read it. If you are both working on this file, agree who does what.`
       })
-      this.logEvent('warn', `Конфликт: ${this.memberName(agentA)} и ${this.memberName(agentB)} — ${relPath} (правка отклонена, оба уведомлены)`)
+      this.logEvent('warn', tr(`Conflict: ${this.memberName(agentA)} and ${this.memberName(agentB)} — ${relPath} (edit rejected, both notified)`, `Конфликт: ${this.memberName(agentA)} и ${this.memberName(agentB)} — ${relPath} (правка отклонена, оба уведомлены)`))
     } else {
       b?.deliver({
         kind: 'system',
         text: `Heads-up on ${relPath}: ${a} just edited it, and you edited it recently too. Re-read it before your next edit, and coordinate if you are working on the same part.`
       })
-      this.logEvent('warn', `Пересечение: ${this.memberName(agentA)} и ${this.memberName(agentB)} правят ${relPath} (оба уведомлены)`)
+      this.logEvent('warn', tr(`Overlap: ${this.memberName(agentA)} and ${this.memberName(agentB)} are both editing ${relPath} (both notified)`, `Пересечение: ${this.memberName(agentA)} и ${this.memberName(agentB)} правят ${relPath} (оба уведомлены)`))
     }
-    this.toast('warn', `Конфликт файла ${relPath}: ${this.memberName(agentA)} ↔ ${this.memberName(agentB)}`)
+    this.toast('warn', tr(`File conflict in ${relPath}: ${this.memberName(agentA)} ↔ ${this.memberName(agentB)}`, `Конфликт файла ${relPath}: ${this.memberName(agentA)} ↔ ${this.memberName(agentB)}`))
   }
 
   // ------------------------------------------------------------ snapshot

@@ -4,6 +4,7 @@ import { pathToFileURL } from 'node:url'
 import { writeFileSync } from 'node:fs'
 import { IPC_EVENT, IPC_INVOKE } from '@shared/ipc'
 import type { CrewEvent } from '@shared/types'
+import { tr } from '@shared/i18n'
 import { CrewApp } from './app'
 import type { Cipher } from './store/library'
 
@@ -118,7 +119,7 @@ app.whenReady().then(() => {
     cipher,
     send,
     async () => {
-      const res = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: 'Рабочая папка проекта' })
+      const res = await dialog.showOpenDialog(win!, { properties: ['openDirectory', 'createDirectory'], title: tr('Project folder', 'Рабочая папка проекта') })
       return res.canceled ? null : res.filePaths[0] ?? null
     },
     async (p) => {

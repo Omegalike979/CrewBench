@@ -1,9 +1,29 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { AgentState, MemberConfig } from '@shared/types'
-import { avatarTextColor, initials, inkColor, isBusy, isDarkColor } from '../util'
+import { tr } from '@shared/i18n'
+import { useStore } from '../store'
+import { avatarTextColor, changeLanguage, initials, inkColor, isBusy, isDarkColor } from '../util'
 
 export function Icon({ name, className, title, style }: { name: string; className?: string; title?: string; style?: React.CSSProperties }) {
   return <i className={`codicon codicon-${name}${className ? ' ' + className : ''}`} title={title} style={style} />
+}
+
+/** EN/RU switch in the title bar, so it is in reach on every screen. */
+export function LanguageSwitch() {
+  const current = useStore((s) => s.settings?.language ?? 'en')
+  const pick = (language: 'en' | 'ru'): void => {
+    changeLanguage(language).catch((e) => useStore.getState().toast('error', (e as Error).message))
+  }
+  return (
+    <div className="seg lang-switch no-drag" role="group" aria-label={tr('Interface language', 'Язык интерфейса')}>
+      <button type="button" lang="en" className={current === 'en' ? 'on' : ''} aria-pressed={current === 'en'} title="English" onClick={() => pick('en')}>
+        EN
+      </button>
+      <button type="button" lang="ru" className={current === 'ru' ? 'on' : ''} aria-pressed={current === 'ru'} title="Русский" onClick={() => pick('ru')}>
+        RU
+      </button>
+    </div>
+  )
 }
 
 export function Logo({ size = 18 }: { size?: number }) {
@@ -21,7 +41,7 @@ export function Avatar({ member, state, size = 28, user }: { member?: MemberConf
   if (user !== undefined) {
     return (
       <div className="avatar user" style={{ width: size, height: size, fontSize: size * 0.4 }}>
-        {initials(user || 'Вы')}
+        {initials(user || tr('You', 'Вы'))}
       </div>
     )
   }
@@ -51,7 +71,7 @@ export function Avatar({ member, state, size = 28, user }: { member?: MemberConf
     >
       {initials(member.name)}
       {ring && <span className={`ring ${ring}`} />}
-      {member.dnd && size >= 24 && <span className="dot" style={{ background: '#c74e39' }} title="Не беспокоить" />}
+      {member.dnd && size >= 24 && <span className="dot" style={{ background: '#c74e39' }} title={tr('Do not disturb', 'Не беспокоить')} />}
     </div>
   )
 }
@@ -129,7 +149,7 @@ export function Modal({ title, onClose, children, footer, width }: { title: Reac
       <div className="modal" ref={box} role="dialog" aria-modal="true" aria-label={typeof title === 'string' ? title : undefined} tabIndex={-1} style={width ? { width } : undefined}>
         <div className="modal-head">
           <div className="grow">{title}</div>
-          <button className="icon-btn" onClick={onClose} title="Закрыть (Esc)" aria-label="Закрыть">
+          <button className="icon-btn" onClick={onClose} title={tr('Close (Esc)', 'Закрыть (Esc)')} aria-label={tr('Close', 'Закрыть')}>
             <Icon name="close" />
           </button>
         </div>

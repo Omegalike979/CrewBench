@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import type { CommandResult, ModelProfile, NewProfileInput, PermissionMode } from '@shared/types'
 import { makeHandle } from '@shared/mentions'
 import { PARTNER } from '@shared/partner'
+import { tr } from '@shared/i18n'
 import { useStore } from '../store'
 import { api, askConfirm, COLORS, groupByProvider, isDarkColor, PLATFORM } from '../util'
 import { Avatar, ColorDot, Icon, Modal, NumberField, ProviderHeader } from './common'
@@ -94,11 +95,11 @@ const PRESETS: Preset[] = [
     values: { provider: 'openai', baseUrl: 'https://api.deepseek.com/v1', model: 'deepseek-chat', name: 'DeepSeek', contextWindow: 128_000, maxOutputTokens: 8_000, effort: 'default', officialExtras: false }
   },
   {
-    label: 'Локальная (Ollama / LM Studio)',
+    get label() { return tr('Local (Ollama / LM Studio)', 'Локальная (Ollama / LM Studio)') },
     values: { provider: 'openai', baseUrl: 'http://localhost:11434/v1', model: '', contextWindow: 32_000, maxOutputTokens: 8_000, effort: 'default', officialExtras: false }
   },
   {
-    label: 'Anthropic-совместимый API',
+    get label() { return tr('Anthropic-compatible API', 'Anthropic-совместимый API') },
     values: { provider: 'anthropic', baseUrl: '', model: '', contextWindow: 200_000, maxOutputTokens: 32_000, thinking: 'off', effort: 'default', promptCaching: false, officialExtras: false }
   },
   {
@@ -184,12 +185,12 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
   const save = async (andTest = false): Promise<ModelProfile | null> => {
     setError('')
     if (!form.name.trim() || !form.model.trim() || !form.baseUrl.trim()) {
-      setError('Заполните имя, base URL и имя модели')
+      setError(tr('Fill in the name, base URL and model ID', 'Заполните имя, base URL и имя модели'))
       return null
     }
     const local = /localhost|127\.0\.0\.1/.test(form.baseUrl)
     if (!apiKey.trim() && !hasKey && !local) {
-      setError('Введите API-ключ')
+      setError(tr('Enter an API key', 'Введите API-ключ'))
       return null
     }
     const extraHeaders: Record<string, string> = {}
@@ -204,7 +205,7 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
       setHasKey(saved.hasKey)
       setApiKey('')
       if (andTest) {
-        setTest({ ok: true, text: 'Проверяю…' })
+        setTest({ ok: true, get text() { return tr('Testing…', 'Проверяю…') } })
         setTest(await api.testProfile(saved.id))
       }
       return saved
@@ -218,7 +219,7 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
 
   return (
     <Modal
-      title={profile ? `Подключение: ${profile.name}` : 'Новое подключение модели'}
+      title={profile ? tr(`Connection: ${profile.name}`, `Подключение: ${profile.name}`) : tr('New model connection', 'Новое подключение модели')}
       onClose={close}
       width={680}
       footer={
@@ -227,19 +228,19 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
             <button
               className="btn danger"
               onClick={async () => {
-                if (!(await askConfirm({ title: `Удалить подключение «${profile.name}»?`, text: 'Ключ будет стёрт. Модели команд, которые используют это подключение, перестанут отвечать.', action: 'Удалить' }))) return
+                if (!(await askConfirm({ title: tr(`Delete connection “${profile.name}”?`, `Удалить подключение «${profile.name}»?`), get text() { return tr('The key will be erased. Team models that use this connection will stop responding.', 'Ключ будет стёрт. Модели команд, которые используют это подключение, перестанут отвечать.') }, get action() { return tr('Delete', 'Удалить') } }))) return
                 await api.deleteProfile(profile.id)
                 close()
               }}
             >
-              Удалить
+              {tr('Delete', 'Удалить')}
             </button>
           )}
           <span className="grow form-error" role="alert">
             {error}
           </span>
           <button className="btn secondary" disabled={busy} onClick={() => void save(true)}>
-            <Icon name="debug-alt" className="small" /> Сохранить и проверить
+            <Icon name="debug-alt" className="small" /> {tr('Save and test', 'Сохранить и проверить')}
           </button>
           <button
             className="btn"
@@ -248,7 +249,7 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
               if (await save()) close()
             }}
           >
-            Сохранить
+            {tr('Save', 'Сохранить')}
           </button>
         </>
       }
@@ -256,7 +257,7 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
       {!profile && (
         <div className="presets">
           <button className={`chip-btn${partner ? ' on' : ''}`} onClick={() => applyPreset(PARTNER_PRESET)}>
-            {PARTNER_PRESET.label} <span className="ad-tag">Реклама</span>
+            {PARTNER_PRESET.label} <span className="ad-tag">{tr('Ad', 'Реклама')}</span>
           </button>
           {PRESETS.map((p) => (
             <button key={p.label} className={`chip-btn${p.values.baseUrl === form.baseUrl && (p.values.model || '') === form.model && form.baseUrl ? ' on' : ''}`} onClick={() => applyPreset(p)}>
@@ -267,13 +268,13 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
       )}
       {partner && (
         <div className="partner-hint">
-          Ключ создаётся в кабинете{' '}
+          {tr('Create a key in your account at', 'Ключ создаётся в кабинете')}{' '}
           <a href={PARTNER.url} target="_blank" rel="noreferrer">
             {PARTNER.name}
           </a>
-          , а имя модели берётся из{' '}
+          {tr(', and copy the model ID from the', ', а имя модели берётся из')}{' '}
           <a href={PARTNER.modelsUrl} target="_blank" rel="noreferrer">
-            каталога
+            {tr('catalog', 'каталога')}
           </a>
           .
         </div>
@@ -290,18 +291,18 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
             </button>
           </div>
           <span className="hint">
-            AgentRouter принимает только известные агентные клиенты, поэтому запросы отправляются как от Claude Code (галочка ниже).
+            {tr('AgentRouter accepts only known agent clients, so requests are sent as if from Claude Code (checkbox below).', 'AgentRouter принимает только известные агентные клиенты, поэтому запросы отправляются как от Claude Code (галочка ниже).')}
           </span>
         </div>
       )}
       <div className="form-grid">
         <div className="field">
-          <label>Имя в команде</label>
+          <label>{tr('Name on the team', 'Имя в команде')}</label>
           <input value={form.name} placeholder="Opus 5.6" onChange={(e) => upd({ name: e.target.value })} autoFocus />
-          <span className="hint">Тег: @{makeHandle(form.name || 'Имя')}</span>
+          <span className="hint">{tr('Tag: @', 'Тег: @')}{makeHandle(form.name || tr('Name', 'Имя'))}</span>
         </div>
         <div className="field">
-          <label>Протокол API</label>
+          <label>{tr('API protocol', 'Протокол API')}</label>
           <select value={form.provider} onChange={(e) => setProvider(e.target.value as NewProfileInput['provider'])}>
             <option value="openai">OpenAI-compatible</option>
             <option value="anthropic">Anthropic (/v1/messages)</option>
@@ -309,14 +310,16 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
         </div>
         {!isAnthropic && (
           <div className="field full">
-            <label>Эндпоинт OpenAI API</label>
+            <label>{tr('OpenAI API endpoint', 'Эндпоинт OpenAI API')}</label>
             <select value={form.openaiApi ?? 'chat'} onChange={(e) => upd({ openaiApi: e.target.value === 'chat' ? undefined : 'responses' })}>
-              <option value="chat">/v1/chat/completions — поддерживают почти все совместимые серверы</option>
-              <option value="responses">/v1/responses — новый API OpenAI</option>
+              <option value="chat">{tr('/v1/chat/completions — works with almost every compatible server', '/v1/chat/completions — поддерживают почти все совместимые серверы')}</option>
+              <option value="responses">{tr('/v1/responses — OpenAI\'s newer API', '/v1/responses — новый API OpenAI')}</option>
             </select>
             <span className="hint">
-              /v1/responses нужен моделям, которые на /chat/completions не дают вызывать инструменты вместе с reasoning_effort (например, gpt-6-astra);
-              там же стримятся сводки рассуждений.
+              {tr(
+                'Some models need /v1/responses because they do not allow tools together with reasoning_effort on /chat/completions (for example, gpt-6-astra). It also streams reasoning summaries.',
+                '/v1/responses нужен моделям, которые на /chat/completions не дают вызывать инструменты вместе с reasoning_effort (например, gpt-6-astra); там же стримятся сводки рассуждений.'
+              )}
             </span>
           </div>
         )}
@@ -325,37 +328,37 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
           <input value={form.baseUrl} placeholder={isAnthropic ? 'https://api.anthropic.com' : 'https://api.example.com/v1'} onChange={(e) => upd({ baseUrl: e.target.value })} />
         </div>
         <div className="field">
-          <label>Имя модели (model id)</label>
+          <label>{tr('Model ID', 'Имя модели (model id)')}</label>
           <input value={form.model} placeholder={isAnthropic ? 'claude-opus-5-6' : 'kimi-k3'} onChange={(e) => upd({ model: e.target.value })} className="mono" />
         </div>
         <div className="field">
           <label>
-            API-ключ {hasKey && <span style={{ color: 'var(--ok)' }}>✓ сохранён</span>}
+            {tr('API key ', 'API-ключ ')}{hasKey && <span style={{ color: 'var(--ok)' }}>{tr('✓ saved', '✓ сохранён')}</span>}
           </label>
           <input
             type="password"
             value={apiKey}
-            placeholder={hasKey ? '•••••••• (оставьте пустым, чтобы не менять)' : 'sk-…'}
+            placeholder={hasKey ? tr('•••••••• (leave empty to keep it)', '•••••••• (оставьте пустым, чтобы не менять)') : 'sk-…'}
             onChange={(e) => setApiKey(e.target.value)}
             autoComplete="off"
           />
-          <span className="hint">Хранится на этом компьютере, шифруется средствами ОС.</span>
+          <span className="hint">{tr('Stored on this computer, encrypted by the operating system.', 'Хранится на этом компьютере, шифруется средствами ОС.')}</span>
         </div>
         <div className="field">
-          <label>Окно контекста, токенов</label>
+          <label>{tr('Context window, tokens', 'Окно контекста, токенов')}</label>
           <NumberField min={4000} value={form.contextWindow} onCommit={(contextWindow) => upd({ contextWindow })} />
-          <span className="hint">Можно указать меньше реального окна, чтобы сжимать раньше и экономить.</span>
+          <span className="hint">{tr('Set it below the real window to compact earlier and save money.', 'Можно указать меньше реального окна, чтобы сжимать раньше и экономить.')}</span>
         </div>
         <div className="field">
-          <label>Макс. токенов ответа</label>
+          <label>{tr('Max output tokens', 'Макс. токенов ответа')}</label>
           <NumberField min={1000} value={form.maxOutputTokens} onCommit={(maxOutputTokens) => upd({ maxOutputTokens })} />
-          <span className="hint">Включая размышления. Для агентной работы — от 32k.</span>
+          <span className="hint">{tr('Includes reasoning. For agent work, use 32k or more.', 'Включая размышления. Для агентной работы — от 32k.')}</span>
         </div>
         <div className="field">
-          <label>{isAnthropic ? 'Effort (глубина размышлений)' : 'reasoning_effort'}</label>
+          <label>{isAnthropic ? tr('Effort (reasoning depth)', 'Effort (глубина размышлений)') : 'reasoning_effort'}</label>
           <select value={form.effort} onChange={(e) => upd({ effort: e.target.value as NewProfileInput['effort'] })}>
-            <option value="default">по умолчанию (не передавать)</option>
-            {!isAnthropic && <option value="none">none (без рассуждений — нужно некоторым моделям для инструментов)</option>}
+            <option value="default">{tr('default (not sent)', 'по умолчанию (не передавать)')}</option>
+            {!isAnthropic && <option value="none">{tr('none (no reasoning; some models need this to use tools)', 'none (без рассуждений — нужно некоторым моделям для инструментов)')}</option>}
             <option value="low">low</option>
             <option value="medium">medium</option>
             <option value="high">high</option>
@@ -365,21 +368,21 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
         </div>
         {isAnthropic && (
           <div className="field">
-            <label>Размышления (thinking)</label>
+            <label>{tr('Thinking', 'Размышления (thinking)')}</label>
             <select value={form.thinking} onChange={(e) => upd({ thinking: e.target.value as NewProfileInput['thinking'] })}>
-              <option value="adaptive">adaptive (рекомендуется для Claude)</option>
-              <option value="off">не передавать параметр</option>
+              <option value="adaptive">{tr('adaptive (recommended for Claude)', 'adaptive (рекомендуется для Claude)')}</option>
+              <option value="off">{tr('do not send the parameter', 'не передавать параметр')}</option>
             </select>
           </div>
         )}
         {isAnthropic && (
           <div className="field full">
-            <label>Как передавать ключ</label>
+            <label>{tr('How to send the key', 'Как передавать ключ')}</label>
             <select value={form.authHeader ?? 'auto'} onChange={(e) => upd({ authHeader: e.target.value === 'auto' ? undefined : (e.target.value as NewProfileInput['authHeader']) })}>
-              <option value="auto">авто (x-api-key для api.anthropic.com, иначе оба заголовка)</option>
-              <option value="x-api-key">x-api-key (официальный API Anthropic)</option>
-              <option value="bearer">Authorization: Bearer (как ANTHROPIC_AUTH_TOKEN — AgentRouter и др. прокси)</option>
-              <option value="both">оба заголовка</option>
+              <option value="auto">{tr('auto (x-api-key for api.anthropic.com, otherwise both headers)', 'авто (x-api-key для api.anthropic.com, иначе оба заголовка)')}</option>
+              <option value="x-api-key">{tr('x-api-key (official Anthropic API)', 'x-api-key (официальный API Anthropic)')}</option>
+              <option value="bearer">{tr('Authorization: Bearer (like ANTHROPIC_AUTH_TOKEN; AgentRouter and other proxies)', 'Authorization: Bearer (как ANTHROPIC_AUTH_TOKEN — AgentRouter и др. прокси)')}</option>
+              <option value="both">{tr('both headers', 'оба заголовка')}</option>
             </select>
           </div>
         )}
@@ -387,23 +390,25 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
           <div className="field full" style={{ gap: 6 }}>
             <label className="check">
               <input type="checkbox" checked={form.promptCaching} onChange={(e) => upd({ promptCaching: e.target.checked })} />
-              <span>Кэширование промптов — сильно удешевляет долгую работу агента</span>
+              <span>{tr('Prompt caching: makes long agent work much cheaper', 'Кэширование промптов — сильно удешевляет долгую работу агента')}</span>
             </label>
             <label className="check">
               <input type="checkbox" checked={form.officialExtras} onChange={(e) => upd({ officialExtras: e.target.checked })} />
               <span>
-                Расширения официального API (только api.anthropic.com): резервная модель при отказе классификатора, потоковая передача аргументов
-                инструментов, мягкая обработка thinking-блоков. Сторонние Anthropic-совместимые сервисы могут их не принимать.
+                {tr(
+                  'Official API extras (api.anthropic.com only): a fallback model when a classifier refuses, streamed tool arguments, lenient handling of thinking blocks. Other Anthropic-compatible services may reject them.',
+                  'Расширения официального API (только api.anthropic.com): резервная модель при отказе классификатора, потоковая передача аргументов инструментов, мягкая обработка thinking-блоков. Сторонние Anthropic-совместимые сервисы могут их не принимать.'
+                )}
               </span>
             </label>
           </div>
         )}
         <div className="field">
-          <label>Цена входа, $ / 1M (необязательно)</label>
+          <label>{tr('Input price, $ / 1M (optional)', 'Цена входа, $ / 1M (необязательно)')}</label>
           <input type="number" step="0.01" value={form.priceInput ?? ''} onChange={(e) => upd({ priceInput: e.target.value === '' ? undefined : Number(e.target.value) })} />
         </div>
         <div className="field">
-          <label>Цена выхода, $ / 1M (необязательно)</label>
+          <label>{tr('Output price, $ / 1M (optional)', 'Цена выхода, $ / 1M (необязательно)')}</label>
           <input type="number" step="0.01" value={form.priceOutput ?? ''} onChange={(e) => upd({ priceOutput: e.target.value === '' ? undefined : Number(e.target.value) })} />
         </div>
         <div className="field full">
@@ -413,18 +418,18 @@ export function ProfileModal({ profile, preset }: { profile?: ModelProfile; pres
               checked={form.impersonate === 'claude-code'}
               onChange={(e) => upd({ impersonate: e.target.checked ? 'claude-code' : undefined })}
             />
-            <span>Представляться как Claude Code (User-Agent, x-app, beta-флаги, строка system prompt) — для прокси вроде AgentRouter</span>
+            <span>{tr('Identify as Claude Code (User-Agent, x-app, beta flags, system prompt line), for proxies like AgentRouter', 'Представляться как Claude Code (User-Agent, x-app, beta-флаги, строка system prompt) — для прокси вроде AgentRouter')}</span>
           </label>
         </div>
         <div className="field full">
-          <label>Дополнительные HTTP-заголовки (необязательно, по одному «Имя: значение» в строке)</label>
+          <label>{tr('Extra HTTP headers (optional, one “Name: value” per line)', 'Дополнительные HTTP-заголовки (необязательно, по одному «Имя: значение» в строке)')}</label>
           <textarea rows={2} className="mono" value={headersText} onChange={(e) => setHeadersText(e.target.value)} placeholder="User-Agent: my-client/1.0" />
         </div>
         <div className="field full">
-          <label>Цвет</label>
+          <label>{tr('Color', 'Цвет')}</label>
           <div className="color-row">
             {COLORS.map((c) => (
-              <button type="button" key={c} aria-label={`Цвет ${c}`} aria-pressed={form.color === c} className={`swatch${form.color === c ? ' on' : ''}`} style={{ background: c, boxShadow: isDarkColor(c) ? 'inset 0 0 0 1px rgba(255,255,255,0.35)' : undefined }} title={isDarkColor(c) ? 'чёрный' : undefined} onClick={() => upd({ color: c })} />
+              <button type="button" key={c} aria-label={tr(`Color ${c}`, `Цвет ${c}`)} aria-pressed={form.color === c} className={`swatch${form.color === c ? ' on' : ''}`} style={{ background: c, boxShadow: isDarkColor(c) ? 'inset 0 0 0 1px rgba(255,255,255,0.35)' : undefined }} title={isDarkColor(c) ? tr('black', 'чёрный') : undefined} onClick={() => upd({ color: c })} />
             ))}
           </div>
         </div>
@@ -444,11 +449,11 @@ export function AddMemberModal() {
 
   return (
     <Modal
-      title="Добавить модель в команду"
+      title={tr('Add a model to the team', 'Добавить модель в команду')}
       onClose={close}
       footer={
         <>
-          <span className="grow">Права по умолчанию для новой модели:</span>
+          <span className="grow">{tr('Default permissions for a new model:', 'Права по умолчанию для новой модели:')}</span>
           <div className="seg">
             {(['read-only', 'auto', 'full'] as PermissionMode[]).map((m) => (
               <button key={m} className={perm === m ? 'on' : ''} onClick={() => setPerm(m)}>
@@ -459,7 +464,7 @@ export function AddMemberModal() {
         </>
       }
     >
-      {profiles.length === 0 && <p className="muted">В библиотеке пока нет подключений. Создайте первое — это base URL, ключ и имя модели.</p>}
+      {profiles.length === 0 && <p className="muted">{tr('The library has no connections yet. Create the first one: a base URL, an API key and a model ID.', 'В библиотеке пока нет подключений. Создайте первое — это base URL, ключ и имя модели.')}</p>}
       {groupByProvider(profiles).map((g) => (
         <div key={g.label} className="provider-group">
           <ProviderHeader label={g.label} count={g.items.length} />
@@ -470,12 +475,12 @@ export function AddMemberModal() {
             <ColorDot color={p.color} size={12} />
             <div style={{ minWidth: 0, flex: 1 }}>
               <div style={{ color: 'var(--fg-strong)', fontWeight: 600 }}>
-                {p.name} {count > 0 && <span className="faint" style={{ fontWeight: 400 }}>· уже в команде{count > 1 ? ` ×${count}` : ''}</span>}
+                {p.name} {count > 0 && <span className="faint" style={{ fontWeight: 400 }}>{tr('· already on the team', '· уже в команде')}{count > 1 ? ` ×${count}` : ''}</span>}
               </div>
               <div className="p mono">
                 {p.model} · {p.provider === 'anthropic' ? 'Anthropic API' : p.openaiApi === 'responses' ? 'OpenAI Responses' : 'OpenAI-compatible'}
               </div>
-              {!p.hasKey && <div style={{ color: 'var(--warn)', fontSize: 11.5 }}>ключ не задан</div>}
+              {!p.hasKey && <div style={{ color: 'var(--warn)', fontSize: 11.5 }}>{tr('no API key', 'ключ не задан')}</div>}
             </div>
             <button className="btn secondary small" onClick={() => set('modal', { kind: 'profile', profile: p })}>
               <Icon name="settings-gear" className="small" />
@@ -495,7 +500,7 @@ export function AddMemberModal() {
                 }
               }}
             >
-              {busy === p.id ? <Icon name="loading" className="small spin" /> : <Icon name="add" className="small" />} В команду
+              {busy === p.id ? <Icon name="loading" className="small spin" /> : <Icon name="add" className="small" />} {tr('Add to team', 'В команду')}
             </button>
           </div>
         )
@@ -504,7 +509,7 @@ export function AddMemberModal() {
       ))}
       <div style={{ marginTop: 12 }}>
         <button className="btn secondary" onClick={() => set('modal', { kind: 'profile' })}>
-          <Icon name="plug" className="small" /> Новое подключение…
+          <Icon name="plug" className="small" /> {tr('New connection…', 'Новое подключение…')}
         </button>
       </div>
     </Modal>
@@ -530,26 +535,26 @@ export function NewChatModal() {
   }
   return (
     <Modal
-      title="Новый групповой чат"
+      title={tr('New group chat', 'Новый групповой чат')}
       onClose={close}
       width={480}
       footer={
         <>
           <button className="btn secondary" onClick={close}>
-            Отмена
+            {tr('Cancel', 'Отмена')}
           </button>
           <button className="btn" disabled={!name.trim()} onClick={() => void create()}>
-            Создать
+            {tr('Create', 'Создать')}
           </button>
         </>
       }
     >
       <div className="field" style={{ marginBottom: 12 }}>
-        <label>Название</label>
+        <label>{tr('Name', 'Название')}</label>
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="security" autoFocus onKeyDown={(e) => e.key === 'Enter' && void create()} />
       </div>
       <div className="field">
-        <label>Участники</label>
+        <label>{tr('Members', 'Участники')}</label>
         {members.map((m) => (
           <label key={m.agentId} className="check" style={{ alignItems: 'center', padding: '3px 0' }}>
             <input type="checkbox" checked={picked.includes(m.agentId)} onChange={(e) => setPicked(e.target.checked ? [...picked, m.agentId] : picked.filter((x) => x !== m.agentId))} />
@@ -586,7 +591,7 @@ export function NewProjectModal() {
 
   return (
     <Modal
-      title="Новый проект"
+      title={tr('New project', 'Новый проект')}
       onClose={close}
       width={560}
       footer={
@@ -595,16 +600,16 @@ export function NewProjectModal() {
             {error}
           </span>
           <button className="btn secondary" onClick={close}>
-            Отмена
+            {tr('Cancel', 'Отмена')}
           </button>
           <button className="btn" disabled={!folder} onClick={() => void create()}>
-            Создать
+            {tr('Create', 'Создать')}
           </button>
         </>
       }
     >
       <div className="field" style={{ marginBottom: 12 }}>
-        <label>Рабочая папка (модели будут работать в ней)</label>
+        <label>{tr('Project folder (the models will work in it)', 'Рабочая папка (модели будут работать в ней)')}</label>
         <div className="row">
           <input className="grow mono" value={folder} onChange={(e) => setFolder(e.target.value)} placeholder={PLATFORM === 'win' ? 'C:\\Projects\\my-app' : '/home/me/my-app'} />
           <button
@@ -614,13 +619,13 @@ export function NewProjectModal() {
               if (f) setFolder(f)
             }}
           >
-            <Icon name="folder-opened" className="small" /> Выбрать…
+            <Icon name="folder-opened" className="small" /> {tr('Browse…', 'Выбрать…')}
           </button>
         </div>
       </div>
       <div className="field">
-        <label>Название проекта</label>
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Мой проект" />
+        <label>{tr('Project name', 'Название проекта')}</label>
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder={tr('My project', 'Мой проект')} />
       </div>
     </Modal>
   )
@@ -646,7 +651,7 @@ export function Modals() {
 function SettingsModal() {
   const set = useStore((s) => s.set)
   return (
-    <Modal title="Настройки" width={480} onClose={() => set('modal', null)}>
+    <Modal title={tr('Settings', 'Настройки')} width={480} onClose={() => set('modal', null)}>
       <SettingsView library={false} />
     </Modal>
   )
@@ -663,7 +668,7 @@ export function ConfirmDialog() {
       footer={
         <>
           <button className="btn secondary" autoFocus onClick={() => req.resolve(false)}>
-            Отмена
+            {tr('Cancel', 'Отмена')}
           </button>
           <button className="btn danger" onClick={() => req.resolve(true)}>
             {req.action}

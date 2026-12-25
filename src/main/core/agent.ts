@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import type { AgentState, ChatMessage, ContextEconomyConfig, LogItem, MemberConfig, PermissionMode, Todo, TokenStats } from '@shared/types'
 import { contextEconomyLimit, normalizeContextEconomy } from '@shared/contextEconomy'
+import { tr } from '@shared/i18n'
 import { createClient, PLACEHOLDER_TEXT_RE, ProviderError } from '../providers'
 import type { Block, LLMClient, LLMResponse, Msg, StreamHandlers } from '../providers'
 import { getTool, toolSpecs, ToolInputError, type ToolContext } from '../tools'
@@ -787,10 +788,10 @@ export class Agent {
           this.pushLog({ id: randomUUID(), kind: 'error', ts: Date.now(), text: err.message })
           this.update({ activity: 'error', activityDetail: err.message.slice(0, 200) })
           this.project.logEvent('error', `${this.member.name}: ${err.message}`, this.id)
-          if (err.kind === 'auth') this.project.toast('error', `${this.member.name}: ошибка авторизации — проверьте API-ключ`)
-          else if (err.kind === 'quota') this.project.toast('error', `${this.member.name}: у провайдера кончилась квота/баланс`)
-          else if (err.kind === 'unavailable') this.project.toast('error', `${this.member.name}: провайдер сейчас не даёт доступ к этой модели`)
-          else if (err.kind === 'rate') this.project.toast('error', `${this.member.name}: провайдер всё время отвечает 429 — похоже, модель у него перегружена или недоступна`)
+          if (err.kind === 'auth') this.project.toast('error', tr(`${this.member.name}: authorization failed, check the API key`, `${this.member.name}: ошибка авторизации — проверьте API-ключ`))
+          else if (err.kind === 'quota') this.project.toast('error', tr(`${this.member.name}: the provider account is out of quota or balance`, `${this.member.name}: у провайдера кончилась квота/баланс`))
+          else if (err.kind === 'unavailable') this.project.toast('error', tr(`${this.member.name}: the provider is not giving access to this model right now`, `${this.member.name}: провайдер сейчас не даёт доступ к этой модели`))
+          else if (err.kind === 'rate') this.project.toast('error', tr(`${this.member.name}: the provider keeps answering 429; the model is probably overloaded or unavailable there`, `${this.member.name}: провайдер всё время отвечает 429 — похоже, модель у него перегружена или недоступна`))
           return null
         }
       }
@@ -970,7 +971,7 @@ export class Agent {
       this.history = budget.history
       this.project.tracker.forget(this.id)
       this.update({ tokens: { ...this.state.tokens, context: budget.inputTokens, compactions: this.state.tokens.compactions + 1 } })
-      this.pushLog({ id: randomUUID(), kind: 'compaction', ts: Date.now(), before, after: budget.inputTokens, summary: `Локальная экономия контекста. Подробности сохранены в личной памяти CrewBench.${extraInstructions ? ` Инструкции: ${extraInstructions}` : ''}` })
+      this.pushLog({ id: randomUUID(), kind: 'compaction', ts: Date.now(), before, after: budget.inputTokens, summary: tr('Trimmed locally by context economy. The details are kept in private CrewBench memory.', 'Локальная экономия контекста. Подробности сохранены в личной памяти CrewBench.') + (extraInstructions ? ` ${tr('Instructions', 'Инструкции')}: ${extraInstructions}` : '') })
       this.persist()
       return
     }
@@ -1026,7 +1027,7 @@ export class Agent {
     const after = estimateTokens(head) + estimateTokens(this.system)
     this.update({ tokens: { ...this.state.tokens, context: after, compactions: this.state.tokens.compactions + 1 } })
     this.pushLog({ id: randomUUID(), kind: 'compaction', ts: Date.now(), before, after, summary })
-    this.project.logEvent('info', `${this.member.name}: контекст сжат ${Math.round(before / 1000)}k → ${Math.round(after / 1000)}k токенов`, this.id)
+    this.project.logEvent('info', tr(`${this.member.name}: context compacted ${Math.round(before / 1000)}k → ${Math.round(after / 1000)}k tokens`, `${this.member.name}: контекст сжат ${Math.round(before / 1000)}k → ${Math.round(after / 1000)}k токенов`), this.id)
     this.persist()
   }
 

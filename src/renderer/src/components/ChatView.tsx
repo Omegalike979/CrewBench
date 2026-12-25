@@ -1,6 +1,7 @@
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import type { AgentState, Chat, ChatMessage, MemberConfig } from '@shared/types'
 import { USER_ID } from '@shared/types'
+import { tr } from '@shared/i18n'
 import { useStore } from '../store'
 import { ACTIVITY_LABEL, api, fmtDay, fmtTime, inkColor, isBusy, locationLabel } from '../util'
 import { Avatar, Icon } from './common'
@@ -62,9 +63,9 @@ const MessageGroup = memo(
         <div className="body">
           <div className="meta">
             <span className="author" style={{ color: isUser ? '#6fb3ff' : member ? inkColor(member.color) : '#999' }}>
-              {isUser ? userName : (member?.name ?? 'Бывший участник')}
+              {isUser ? userName : (member?.name ?? tr('Former member', 'Бывший участник'))}
             </span>
-            {isUser && <span className="tag">вы</span>}
+            {isUser && <span className="tag">{tr('you', 'вы')}</span>}
             <span className="time">{fmtTime(group.ts)}</span>
           </div>
           {group.messages.map((msg) => (
@@ -108,19 +109,19 @@ function ChatHeader({ chat }: { chat: Chat }) {
         <div className="grow">
           <div className="title">{chat.name}</div>
           <div className="sub">
-            Личный чат · сейчас: {locationLabel(a, chats)} · <span className={`act-${a?.activity}`}>{a ? ACTIVITY_LABEL[a.activity] : ''}</span>
+            {tr('Private chat · now: ', 'Личный чат · сейчас: ')}{locationLabel(a, chats)} · <span className={`act-${a?.activity}`}>{a ? ACTIVITY_LABEL[a.activity] : ''}</span>
           </div>
         </div>
         {m && (
           <button className="btn secondary small" onClick={() => inspect(m.agentId)}>
-            <Icon name="pulse" className="small" /> Активность
+            <Icon name="pulse" className="small" /> {tr('Activity', 'Активность')}
           </button>
         )}
       </div>
     )
   }
   const list = chat.kind === 'general' ? members : members.filter((m) => chat.members.includes(m.agentId))
-  const creator = chat.createdBy === USER_ID ? 'вы' : members.find((m) => m.agentId === chat.createdBy)?.name
+  const creator = chat.createdBy === USER_ID ? tr('you', 'вы') : members.find((m) => m.agentId === chat.createdBy)?.name
   return (
     <div className="chat-header">
       <div className="grow">
@@ -129,8 +130,8 @@ function ChatHeader({ chat }: { chat: Chat }) {
         </div>
         <div className="sub">
           {chat.kind === 'general'
-            ? 'Общий чат всей команды'
-            : [chat.topic, creator && `создатель: ${creator}`, list.map((m) => m.name).join(', ') || 'нет участников'].filter(Boolean).join(' · ')}
+            ? tr('Chat for the whole team', 'Общий чат всей команды')
+            : [chat.topic, creator && tr(`created by ${creator}`, `создатель: ${creator}`), list.map((m) => m.name).join(', ') || tr('no members', 'нет участников')].filter(Boolean).join(' · ')}
         </div>
       </div>
       <div className="member-stack">
@@ -142,7 +143,7 @@ function ChatHeader({ chat }: { chat: Chat }) {
       </div>
       {chat.kind === 'general' && (
         <button className="btn secondary small" onClick={() => set('modal', { kind: 'addmember' })}>
-          <Icon name="add" className="small" /> Модель
+          <Icon name="add" className="small" /> {tr('Model', 'Модель')}
         </button>
       )}
     </div>
@@ -165,7 +166,7 @@ function TypingLine({ chat }: { chat: Chat }) {
         return (
           <span className="who" key={m.agentId}>
             <span style={{ color: inkColor(m.color), fontWeight: 600 }}>{m.name}</span>
-            <span className={`act-${a.activity}`}>{a.activity === 'tool' ? 'работает' : ACTIVITY_LABEL[a.activity].replace('…', '')}</span>
+            <span className={`act-${a.activity}`}>{a.activity === 'tool' ? tr('working', 'работает') : ACTIVITY_LABEL[a.activity].replace('…', '')}</span>
             <span className="dots">
               <i />
               <i />
@@ -184,7 +185,7 @@ export function ChatView({ chatId }: { chatId: string }) {
   const hasMore = useStore((s) => s.hasMore[chatId])
   const members = useStore((s) => s.members)
   const agents = useStore((s) => s.agents)
-  const userName = useStore((s) => s.settings?.userName ?? 'Вы')
+  const userName = useStore((s) => s.settings?.userName ?? tr('You', 'Вы'))
   const set = useStore((s) => s.set)
   const scroller = useRef<HTMLDivElement>(null)
   const [atBottom, setAtBottom] = useState(true)
@@ -220,7 +221,7 @@ export function ChatView({ chatId }: { chatId: string }) {
     return () => window.removeEventListener('focus', onFocus)
   }, [chatId, atBottom])
 
-  if (!chat) return <div className="chat-empty">Чат не найден</div>
+  if (!chat) return <div className="chat-empty">{tr('Chat not found', 'Чат не найден')}</div>
 
   const loadOlder = async (): Promise<void> => {
     const first = messages?.[0]
@@ -255,7 +256,7 @@ export function ChatView({ chatId }: { chatId: string }) {
         {hasMore && (
           <div className="load-older">
             <button className="btn secondary small" onClick={() => void loadOlder()} disabled={loadingOlder}>
-              {loadingOlder ? 'Загрузка…' : 'Загрузить ранние сообщения'}
+              {loadingOlder ? tr('Loading…', 'Загрузка…') : tr('Load earlier messages', 'Загрузить ранние сообщения')}
             </button>
           </div>
         )}
@@ -264,20 +265,20 @@ export function ChatView({ chatId }: { chatId: string }) {
             <div className="big">
               <Icon name="organization" />
             </div>
-            <h3>{members.length ? 'Дайте команде задачу' : 'Соберите команду'}</h3>
+            <h3>{members.length ? tr('Give the team a task', 'Дайте команде задачу') : tr('Build your team', 'Соберите команду')}</h3>
             <p>
               {members.length
-                ? 'Напишите, что нужно сделать. Модели сами договорятся, кто за что отвечает, создадут нужные чаты и начнут работу.'
-                : 'Добавьте в проект несколько моделей — они будут работать вместе, как настоящая команда.'}
+                ? tr('Write what needs to be done. The models will agree on who does what, create the chats they need and get to work.', 'Напишите, что нужно сделать. Модели сами договорятся, кто за что отвечает, создадут нужные чаты и начнут работу.')
+                : tr('Add a few models to the project and they will work together like a real team.', 'Добавьте в проект несколько моделей — они будут работать вместе, как настоящая команда.')}
             </p>
             {!members.length && (
               <button className="btn" onClick={() => set('modal', { kind: 'addmember' })}>
-                <Icon name="add" /> Добавить модель
+                <Icon name="add" /> {tr('Add a model', 'Добавить модель')}
               </button>
             )}
           </div>
         )}
-        {empty && chat.kind !== 'general' && <div className="chat-empty">Здесь пока пусто</div>}
+        {empty && chat.kind !== 'general' && <div className="chat-empty">{tr('Nothing here yet', 'Здесь пока пусто')}</div>}
         {rows.map((row) => {
           if (row.type === 'day')
             return (
@@ -304,7 +305,7 @@ export function ChatView({ chatId }: { chatId: string }) {
             if (el) el.scrollTop = el.scrollHeight
           }}
         >
-          <Icon name="arrow-down" className="small" /> К новым
+          <Icon name="arrow-down" className="small" /> {tr('Jump to latest', 'К новым')}
         </button>
         </div>
       )}

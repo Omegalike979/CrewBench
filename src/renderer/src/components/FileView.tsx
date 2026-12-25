@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import hljs from 'highlight.js/lib/common'
 import { api } from '../util'
 import { Icon } from './common'
+import { tr } from '@shared/i18n'
 
 const EXT_LANG: Record<string, string> = {
   ts: 'typescript',
@@ -92,14 +93,14 @@ export function FileView({ path }: { path: string }) {
         <Icon name="file" className="small" />
         <span className="mono">{path}</span>
         <span className="grow" />
-        <span className="faint">только просмотр · обновляется автоматически</span>
-        <button className="icon-btn" title="Открыть в системе" onClick={() => void api.openExternal(path)}>
+        <span className="faint">{tr('view only · updates automatically', 'только просмотр · обновляется автоматически')}</span>
+        <button className="icon-btn" title={tr('Open in default app', 'Открыть в системе')} onClick={() => void api.openExternal(path)}>
           <Icon name="link-external" className="small" />
         </button>
       </div>
       <div className="file-view selectable">
         {error && <div className="empty-state">{error}</div>}
-        {data?.binary && <div className="empty-state">Бинарный файл</div>}
+        {data?.binary && <div className="empty-state">{tr('Binary file', 'Бинарный файл')}</div>}
         {data && !data.binary && (
           <pre>
             {lines.map((l, i) => (
@@ -107,7 +108,7 @@ export function FileView({ path }: { path: string }) {
             ))}
           </pre>
         )}
-        {data?.truncated && <div className="empty-state">Файл показан не полностью (больше 1 МБ)</div>}
+        {data?.truncated && <div className="empty-state">{tr('Only part of the file is shown (over 1 MB)', 'Файл показан не полностью (больше 1 МБ)')}</div>}
       </div>
     </div>
   )
