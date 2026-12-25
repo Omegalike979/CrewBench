@@ -1,0 +1,30 @@
+appId: dev.crewbench.app
+productName: CrewBench
+directories:
+  buildResources: resources
+  output: dist
+files:
+  - out/main/**
+  - out/preload/**
+  - out/renderer/**
+  - resources/**
+  - package.json
+asarUnpack:
+  - resources/**
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+  icon: resources/icon.png
+nsis:
+  oneClick: false
+  allowToChangeInstallationDirectory: true
+  artifactName: ${productName}-Setup-${version}.${ext}
+  shortcutName: CrewBench
+mac:
+  icon: resources/icon.png
+  category: public.app-category.developer-tools
+linux:
+  target: [AppImage]
+  icon: resources/icon.png
+  category: Development
